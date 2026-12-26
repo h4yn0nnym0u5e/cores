@@ -31,7 +31,7 @@
 #include "usb_midi2.h"
 #include "usb_midi.h"
 
-#if defined(MIDI_INTERFACE)
+#if defined(MIDI2_HAS_DESCRIPTORS)
 
 uint8_t usb_midi2_alt_setting = 0;
 
@@ -70,16 +70,15 @@ int usb_midi2_read_message(uint32_t *words, uint8_t *count)
 	}
 }
 
-void usb_midi2_write_message(const uint32_t *words, uint8_t count)
+int usb_midi2_write_message(const uint32_t *words, uint8_t count)
 {
-	uint8_t i;
-	for (i = 0; i < count; i++) {
-		usb_midi_write_packed(words[i]);
-	}
+	// Whole message or nothing: a UMP split mid-message by a TX timeout is
+	// a framing error on the wire, worse than a dropped message.
+	return usb_midi_write_packed_n(words, count);
 }
 
 #ifdef __cplusplus
 usb_midi2_class usbMIDI2;
 #endif
 
-#endif // MIDI_INTERFACE
+#endif // MIDI2_HAS_DESCRIPTORS

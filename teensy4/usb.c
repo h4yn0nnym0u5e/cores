@@ -656,9 +656,14 @@ static void endpoint0_setup(uint64_t setupdata)
 		}
 		break;
 #endif
-#ifdef MIDI2_HAS_DESCRIPTORS
+#if defined(MIDI2_HAS_DESCRIPTORS) || defined(AUDIO_INTERFACE)
 	  case 0x0B01: // SET_INTERFACE (alternate setting)
+#if defined(MIDI2_HAS_DESCRIPTORS)
 		if (setup.wIndex == MIDI_INTERFACE) {
+			// Only alt 0 (MIDI 1.0 byte stream) and alt 1 (MIDI 2.0
+			// UMP) are defined; any other value stalls (USB 2.0
+			// spec, section 9.4.10).
+			if (setup.wValue > 1) break;
 			extern uint8_t usb_midi2_alt_setting;
 			extern void usb_midi_flush_output(void);
 			usb_midi2_alt_setting = setup.wValue;
@@ -666,18 +671,8 @@ static void endpoint0_setup(uint64_t setupdata)
 			endpoint0_receive(NULL, 0, 0);
 			return;
 		}
-		break;
-	  case 0x0A81: // GET_INTERFACE (alternate setting)
-		if (setup.wIndex == MIDI_INTERFACE) {
-			extern uint8_t usb_midi2_alt_setting;
-			endpoint0_buffer[0] = usb_midi2_alt_setting;
-			endpoint0_transmit(endpoint0_buffer, 1, 0);
-			return;
-		}
-		break;
 #endif
 #if defined(AUDIO_INTERFACE)
-	  case 0x0B01: // SET_INTERFACE (alternate setting)
 		if (setup.wIndex == AUDIO_INTERFACE+1) {
 			usb_audio_transmit_setting = setup.wValue;
 			if (usb_audio_transmit_setting > 0) {
@@ -690,8 +685,18 @@ static void endpoint0_setup(uint64_t setupdata)
 			endpoint0_receive(NULL, 0, 0);
 			return;
 		}
+#endif
 		break;
 	  case 0x0A81: // GET_INTERFACE (alternate setting)
+#if defined(MIDI2_HAS_DESCRIPTORS)
+		if (setup.wIndex == MIDI_INTERFACE) {
+			extern uint8_t usb_midi2_alt_setting;
+			endpoint0_buffer[0] = usb_midi2_alt_setting;
+			endpoint0_transmit(endpoint0_buffer, 1, 0);
+			return;
+		}
+#endif
+#if defined(AUDIO_INTERFACE)
 		if (setup.wIndex == AUDIO_INTERFACE+1) {
 			endpoint0_buffer[0] = usb_audio_transmit_setting;
 			endpoint0_transmit(endpoint0_buffer, 1, 0);
@@ -701,7 +706,10 @@ static void endpoint0_setup(uint64_t setupdata)
 			endpoint0_transmit(endpoint0_buffer, 1, 0);
 			return;
 		}
+#endif
 		break;
+#endif
+#if defined(AUDIO_INTERFACE)
 	  case 0x0121: // SET FEATURE
 	  case 0x0221:
 	  case 0x0321:
