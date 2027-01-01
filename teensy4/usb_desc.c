@@ -84,6 +84,13 @@
 #endif
 #endif
 
+// If any interface uses microsoft_os_string_desc, increase version so Windows
+// will actually read it, even if old version is logged in Windows registry
+#ifdef DEBUG_INTERFACE
+#define BCD_VERSION_MSB 0x03
+#else
+#define BCD_VERSION_MSB 0x02
+#endif
 
 // USB Device Descriptor.  The USB host reads this first, to learn
 // what type of device is connected.
@@ -116,13 +123,13 @@ static uint8_t device_descriptor[] = {
   // use the minor version number to help teensy_ports
   // identify which Teensy model is used.
   #if defined(__IMXRT1062__) && defined(ARDUINO_TEENSY40)
-        0x79, 0x02, // Teensy 4.0
+        0x79, BCD_VERSION_MSB, // Teensy 4.0
   #elif defined(__IMXRT1062__) && defined(ARDUINO_TEENSY41)
-        0x80, 0x02, // Teensy 4.1
+        0x80, BCD_VERSION_MSB, // Teensy 4.1
   #elif defined(__IMXRT1062__) && defined(ARDUINO_TEENSY_MICROMOD)
-        0x81, 0x02, // Teensy MicroMod
+        0x81, BCD_VERSION_MSB, // Teensy MicroMod
   #else
-        0x00, 0x02,
+        0x00, BCD_VERSION_MSB,
   #endif
 #endif
         1,                                      // iManufacturer
@@ -521,7 +528,7 @@ static uint8_t flightsim_report_desc[] = {
 };
 #endif
 
-#ifdef EXPERIMENTAL_INTERFACE
+#ifdef DEBUG_INTERFACE
 static uint8_t microsoft_os_string_desc[] = {
 	18, 3,
 	'M', 0, 'S', 0, 'F', 0, 'T', 0, '1', 0, '0', 0, '0', 0,
@@ -531,7 +538,7 @@ static uint8_t microsoft_os_compatible_id_desc[] = {
 	40, 0, 0, 0, // total length, 16 header + 24 function * 1
 	0, 1, 4, 0,  // version 1.00, wIndex=4 (Compat ID)
 	1, 0, 0, 0, 0, 0, 0, 0, // 1 function
-	EXPERIMENTAL_INTERFACE, 1,
+	DEBUG_INTERFACE, 1,
 	'W','I','N','U','S','B',0,0, // compatibleID
 	0,0,0,0,0,0,0,0,             // subCompatibleID
 	0,0,0,0,0,0
@@ -662,15 +669,14 @@ static uint8_t microsoft_os_compatible_id_desc[] = {
 #define MULTITOUCH_INTERFACE_DESC_SIZE	0
 #endif
 
-#define EXPERIMENTAL_INTERFACE_DESC_POS	MULTITOUCH_INTERFACE_DESC_POS+MULTITOUCH_INTERFACE_DESC_SIZE
-#ifdef  EXPERIMENTAL_INTERFACE
-#define EXPERIMENTAL_INTERFACE_DESC_SIZE 9+7+7
-#define EXPERIMENTAL_HID_DESC_OFFSET	MULTITOUCH_INTERFACE_DESC_POS+9
+#define DEBUG_INTERFACE_DESC_POS	MULTITOUCH_INTERFACE_DESC_POS+MULTITOUCH_INTERFACE_DESC_SIZE
+#ifdef  DEBUG_INTERFACE
+#define DEBUG_INTERFACE_DESC_SIZE	9+7+7
 #else
-#define EXPERIMENTAL_INTERFACE_DESC_SIZE 0
+#define DEBUG_INTERFACE_DESC_SIZE	0
 #endif
 
-#define CONFIG_DESC_SIZE		EXPERIMENTAL_INTERFACE_DESC_POS+EXPERIMENTAL_INTERFACE_DESC_SIZE
+#define CONFIG_DESC_SIZE		DEBUG_INTERFACE_DESC_POS+DEBUG_INTERFACE_DESC_SIZE
 
 
 
@@ -1665,12 +1671,12 @@ PROGMEM const uint8_t usb_config_descriptor_480[CONFIG_DESC_SIZE] = {
         4,                                      // bInterval, 4 = 1ms
 #endif // MULTITOUCH_INTERFACE
 
-#ifdef EXPERIMENTAL_INTERFACE
+#ifdef DEBUG_INTERFACE
 	// configuration for 480 Mbit/sec speed
         // interface descriptor, USB spec 9.6.5, page 267-269, Table 9-12
         9,                                      // bLength
         4,                                      // bDescriptorType
-        EXPERIMENTAL_INTERFACE,                 // bInterfaceNumber
+        DEBUG_INTERFACE,                        // bInterfaceNumber
         0,                                      // bAlternateSetting
         2,                                      // bNumEndpoints
         0xFF,                                   // bInterfaceClass (0xFF = Vendor)
@@ -1691,7 +1697,7 @@ PROGMEM const uint8_t usb_config_descriptor_480[CONFIG_DESC_SIZE] = {
         0x02,                                   // bmAttributes (0x02=bulk)
         LSB(512), MSB(512),                     // wMaxPacketSize
         1,                                      // bInterval
-#endif // EXPERIMENTAL_INTERFACE
+#endif // DEBUG_INTERFACE
 };
 
 
@@ -2679,17 +2685,17 @@ PROGMEM const uint8_t usb_config_descriptor_12[CONFIG_DESC_SIZE] = {
         1,                                      // bInterval
 #endif // MULTITOUCH_INTERFACE
 
-#ifdef EXPERIMENTAL_INTERFACE
+#ifdef DEBUG_INTERFACE
 	// configuration for 12 Mbit/sec speed
         // interface descriptor, USB spec 9.6.5, page 267-269, Table 9-12
         9,                                      // bLength
         4,                                      // bDescriptorType
-        EXPERIMENTAL_INTERFACE,                 // bInterfaceNumber
+        DEBUG_INTERFACE,                        // bInterfaceNumber
         0,                                      // bAlternateSetting
         2,                                      // bNumEndpoints
         0xFF,                                   // bInterfaceClass (0xFF = Vendor)
         0x6A,                                   // bInterfaceSubClass
-        0xFF,                                   // bInterfaceProtocol
+        0xC7,                                   // bInterfaceProtocol
         0,                                      // iInterface
         // endpoint descriptor, USB spec 9.6.6, page 269-271, Table 9-13
         7,                                      // bLength
@@ -2705,7 +2711,7 @@ PROGMEM const uint8_t usb_config_descriptor_12[CONFIG_DESC_SIZE] = {
         0x02,                                   // bmAttributes (0x02=bulk)
         LSB(64), MSB(64),                       // wMaxPacketSize
         1,                                      // bInterval
-#endif // EXPERIMENTAL_INTERFACE
+#endif // DEBUG_INTERFACE
 };
 
 
@@ -2833,7 +2839,7 @@ const usb_descriptor_list_t usb_descriptor_list[] = {
 #ifdef MTP_INTERFACE
 	{0x0304, 0x0409, (const uint8_t *)&usb_string_mtp, 0},
 #endif
-#ifdef EXPERIMENTAL_INTERFACE
+#ifdef DEBUG_INTERFACE
 	{0x03EE, 0x0000, microsoft_os_string_desc, 18},
 	{0x0000, 0xEE04, microsoft_os_compatible_id_desc, 40},
 #endif

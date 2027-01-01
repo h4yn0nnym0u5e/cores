@@ -74,7 +74,7 @@ struct endpoint_struct {
 	transfer_t *first_transfer;
 	transfer_t *last_transfer;
 	void (*callback_function)(transfer_t *completed_transfer);
-	uint32_t unused1;
+	uint32_t scratch;
 };
 
 /*struct transfer_struct {
@@ -510,10 +510,10 @@ static void endpoint0_setup(uint64_t setupdata)
 		#if defined(MTP_INTERFACE)
 		usb_mtp_configure();
 		#endif
-		#if defined(EXPERIMENTAL_INTERFACE)
+		#if defined(DEBUG_INTERFACE)
 		memset(endpoint_queue_head + 2, 0, sizeof(endpoint_t) * 2);
-		endpoint_queue_head[2].pointer4 = 0xB8C6CF5D;
-		endpoint_queue_head[3].pointer4 = 0x74D59319;
+		endpoint_queue_head[2].scratch = 0xB8C6CF5D;
+		endpoint_queue_head[3].scratch = 0x74D59319;
 		#endif
 		endpoint0_receive(NULL, 0, 0);
 		return;
@@ -560,7 +560,7 @@ static void endpoint0_setup(uint64_t setupdata)
 		}
 		endpoint0_receive(NULL, 0, 0);
 		return;
-#ifdef EXPERIMENTAL_INTERFACE
+#ifdef DEBUG_INTERFACE
 	  case 0xF8C0: // GET_MS_DESCRIPTOR (bRequest=0xF8 because microsoft_os_string_desc)
 		if ((setup.wIndex & 0xFF00) != 0) break; // 1=Genre, 4=Compat ID, 5=Properties
 		setup.wIndex |= 0xEE00; // alter wIndex and treat as normal USB descriptor
@@ -1059,7 +1059,7 @@ end:
 	transfer_t *first_transfer;
 	transfer_t *last_transfer;
 	void (*callback_function)(transfer_t *completed_transfer);
-	uint32_t unused1;
+	uint32_t scratch;
 };*/
 
 static void run_callbacks(endpoint_t *ep)
