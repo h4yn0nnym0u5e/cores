@@ -37,31 +37,15 @@
 
 #include <inttypes.h>
 
-// MIDI 2.0 Universal MIDI Packet (UMP) raw I/O for the USB MIDI 2.0
-// device class. See teensy4/usb_desc.c for the Alternate Setting 1
-// descriptor and teensy4/usb.c for the SET/GET_INTERFACE handlers.
-// Application-level UMP processing (parsing, MIDI-CI, Property
-// Exchange, Stream Discovery, Flex Data) is intentionally outside
-// the core. This file exposes only the wire-level primitives.
-
 // C language implementation
 #ifdef __cplusplus
 extern "C" {
 #endif
-// 0 = Alternate Setting 0 (MIDI 1.0 wire format)
-// 1 = Alternate Setting 1 (MIDI 2.0 UMP wire format)
-// Updated by SET_INTERFACE in usb.c.
-extern uint8_t usb_midi2_alt_setting;
-
-// Read one UMP message from the endpoint into words[0..count-1].
-// Returns 1 when a full message was assembled, 0 when no data is
-// available or only a partial message has arrived. count is set to
-// the message size (1, 2, 3 or 4 words) per MIDI 2.0 UMP Specification
-// Table 4.
-int usb_midi2_read_message(uint32_t *words, uint8_t *count);
-
-// Write count UMP words to the endpoint without protocol translation.
-// count must match the size declared by the message type.
+extern volatile uint8_t usb_midi2_alt_setting; // 0 = MIDI 1.0, 1 = UMP
+void usb_midi2_configure(uint8_t setting);
+// read & write return 0 while the host uses MIDI 1.0, use usbMIDI for those
+// usbMIDI does nothing while the host uses UMP
+int usb_midi2_read_message(uint32_t *words, uint8_t *count); // words[] must hold 4
 int usb_midi2_write_message(const uint32_t *words, uint8_t count);
 #ifdef __cplusplus
 }

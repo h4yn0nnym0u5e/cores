@@ -33,38 +33,61 @@
 
 #if defined(MIDI2_HAS_DESCRIPTORS)
 
-uint8_t usb_midi2_alt_setting = 0;
+volatile uint8_t usb_midi2_alt_setting = 0;
+static uint32_t rx_words[4];
+static uint8_t rx_have = 0;
+static uint8_t rx_need = 0;
+static volatile uint8_t rx_restart = 0;
 
-// MIDI 2.0 UMP Specification Table 4: message size per Message Type.
+// called by USB interrupt when the host selects a configuration or interface
+void usb_midi2_configure(uint8_t setting)
+{
+	usb_midi2_alt_setting = setting;
+	rx_restart = 1;
+}
+
+// message size in 32 bit words, UMP spec, Table 4
 static uint8_t ump_words_for_mt(uint8_t mt)
 {
 	switch (mt) {
-	case 0x0: case 0x1: case 0x2:                               return 1;
-	case 0x3: case 0x4: case 0x8: case 0x9: case 0xA: case 0xD: return 2;
-	case 0xB: case 0xC:                                         return 3;
-	case 0x5: case 0xE: case 0xF:                               return 4;
-	default:                                                    return 1;
+	  case 0x3:
+	  case 0x4:
+	  case 0x8:
+	  case 0x9:
+	  case 0xA:
+		return 2;
+	  case 0xB:
+	  case 0xC:
+		return 3;
+	  case 0x5:
+	  case 0xD:
+	  case 0xE:
+	  case 0xF:
+		return 4;
 	}
+	return 1;
 }
 
 int usb_midi2_read_message(uint32_t *words, uint8_t *count)
 {
-	static uint32_t buf[4];
-	static uint8_t  have = 0;
-	static uint8_t  need = 0;
-
 	for (;;) {
+		if (rx_restart) {
+			rx_restart = 0;
+			rx_have = 0;
+		}
+		if (usb_midi2_alt_setting == 0) return 0; // host is using MIDI 1.0
 		if (usb_midi_available() == 0) return 0;
 		uint32_t w = usb_midi_read_message();
-		if (have == 0) {
-			need = ump_words_for_mt((uint8_t)((w >> 28) & 0x0F));
+		if (rx_restart) continue; // w can be from before the restart
+		if (rx_have == 0) {
+			rx_need = ump_words_for_mt((uint8_t)((w >> 28) & 0x0F));
 		}
-		if (have < 4) buf[have++] = w;
-		if (have >= need) {
+		if (rx_have < 4) rx_words[rx_have++] = w;
+		if (rx_have >= rx_need) {
 			uint8_t i;
-			for (i = 0; i < have; i++) words[i] = buf[i];
-			*count = have;
-			have = 0;
+			for (i=0; i < rx_have; i++) words[i] = rx_words[i];
+			*count = rx_have;
+			rx_have = 0;
 			return 1;
 		}
 	}
@@ -72,13 +95,7 @@ int usb_midi2_read_message(uint32_t *words, uint8_t *count)
 
 int usb_midi2_write_message(const uint32_t *words, uint8_t count)
 {
-	// Whole message or nothing: a UMP split mid-message by a TX timeout is
-	// a framing error on the wire, worse than a dropped message.
-	return usb_midi_write_packed_n(words, count);
+	return usb_midi_write_packed_n(words, count, 1); // only while host is using UMP
 }
-
-#ifdef __cplusplus
-usb_midi2_class usbMIDI2;
-#endif
 
 #endif // MIDI2_HAS_DESCRIPTORS

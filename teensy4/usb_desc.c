@@ -590,12 +590,10 @@ static uint8_t microsoft_os_compatible_id_desc[] = {
   #define MIDI2_AS1_DESC_SIZE	(9+7+(7+4+MIDI2_NUM_GROUPS)*2)
   #define MIDI_INTERFACE_DESC_SIZE	9+7+((6+6+9+9)*MIDI_NUM_CABLES)+(9+4+MIDI_NUM_CABLES)*2+MIDI2_AS1_DESC_SIZE
 #else
-  #define MIDI2_AS1_DESC_SIZE	0
   #define MIDI_INTERFACE_DESC_SIZE	9+7+((6+6+9+9)*MIDI_NUM_CABLES)+(9+4+MIDI_NUM_CABLES)*2
 #endif
 #else
 #define MIDI_INTERFACE_DESC_SIZE	0
-#define MIDI2_AS1_DESC_SIZE	0
 #endif
 
 #define KEYBOARD_INTERFACE_DESC_POS	MIDI_INTERFACE_DESC_POS+MIDI_INTERFACE_DESC_SIZE
@@ -1161,10 +1159,7 @@ PROGMEM const uint8_t usb_config_descriptor_480[CONFIG_DESC_SIZE] = {
         63,
   #endif
 #ifdef MIDI2_HAS_DESCRIPTORS
-	// MIDI 2.0 Alternate Setting 1: UMP native
-	// (USB MIDI 2.0 spec, section 3.1.1: alt 0 = MIDI 1.0 for legacy
-	// hosts, alt 1 = UMP, host picks via SET_INTERFACE)
-	// Interface descriptor (same interface number, alt=1)
+	// Standard MS Interface Descriptor, alternate setting 1 = UMP, USB MIDI 2.0, 3.1.1
 	9,					// bLength
 	4,					// bDescriptorType
 	MIDI_INTERFACE,				// bInterfaceNumber
@@ -1174,22 +1169,20 @@ PROGMEM const uint8_t usb_config_descriptor_480[CONFIG_DESC_SIZE] = {
 	0x03,					// bInterfaceSubClass (MIDI Streaming)
 	0x00,					// bInterfaceProtocol
 	0,					// iInterface
-	// MS Header CS Interface, bcdMSC = 0x0200 (section 5.2.2.1)
+	// MS Interface Header, USB MIDI 2.0, 5.2.2.1, Table 5-2
 	7,					// bLength
 	0x24,					// bDescriptorType = CS_INTERFACE
 	0x01,					// bDescriptorSubtype = MS_HEADER
 	0x00, 0x02,				// bcdMSC = revision 02.00
-	LSB(7+(7+4+MIDI2_NUM_GROUPS)*2),	// wTotalLength
-	MSB(7+(7+4+MIDI2_NUM_GROUPS)*2),
-	// Bulk OUT Endpoint, standard 7-byte form, not Audio 9-byte
-	// (section 5.3.1)
+	0x07, 0x00,				// wTotalLength = 7, same as bLength
+	// Standard Bulk OUT Endpoint Descriptor, USB MIDI 2.0, 5.3.1
 	7,					// bLength
 	5,					// bDescriptorType = ENDPOINT
 	MIDI2_RX_ENDPOINT,			// bEndpointAddress
 	0x02,					// bmAttributes (bulk)
 	LSB(MIDI2_RX_SIZE_480), MSB(MIDI2_RX_SIZE_480), // wMaxPacketSize
 	0,					// bInterval
-	// CS Endpoint General 2.0 (section 5.3.2)
+	// Class-specific Endpoint Descriptor, USB MIDI 2.0, 5.3.2
 	4+MIDI2_NUM_GROUPS,			// bLength
 	0x25,					// bDescriptorType = CS_ENDPOINT
 	0x02,					// bDescriptorSubtype = General 2.0
@@ -1240,14 +1233,14 @@ PROGMEM const uint8_t usb_config_descriptor_480[CONFIG_DESC_SIZE] = {
   #if MIDI2_NUM_GROUPS >= 16
 	16,
   #endif
-	// Bulk IN Endpoint, standard 7-byte form (section 5.3.1)
+	// Standard Bulk IN Endpoint Descriptor, USB MIDI 2.0, 5.3.1
 	7,					// bLength
 	5,					// bDescriptorType = ENDPOINT
 	MIDI2_TX_ENDPOINT | 0x80,		// bEndpointAddress
 	0x02,					// bmAttributes (bulk)
 	LSB(MIDI2_TX_SIZE_480), MSB(MIDI2_TX_SIZE_480), // wMaxPacketSize
 	0,					// bInterval
-	// CS Endpoint General 2.0 (section 5.3.2)
+	// Class-specific Endpoint Descriptor, USB MIDI 2.0, 5.3.2
 	4+MIDI2_NUM_GROUPS,			// bLength
 	0x25,					// bDescriptorType = CS_ENDPOINT
 	0x02,					// bDescriptorSubtype = General 2.0
@@ -2314,16 +2307,35 @@ PROGMEM const uint8_t usb_config_descriptor_12[CONFIG_DESC_SIZE] = {
         63,
   #endif
 #ifdef MIDI2_HAS_DESCRIPTORS
-	// MIDI 2.0 Alternate Setting 1 (12 Mbit/sec), same layout as the
-	// 480 Mbit/sec block above, full-speed packet sizes
-	9, 4, MIDI_INTERFACE, 1, 2, 0x01, 0x03, 0x00, 0,
-	7, 0x24, 0x01, 0x00, 0x02,
-	LSB(7+(7+4+MIDI2_NUM_GROUPS)*2),
-	MSB(7+(7+4+MIDI2_NUM_GROUPS)*2),
-	7, 5, MIDI2_RX_ENDPOINT, 0x02,
-	LSB(MIDI_RX_SIZE_12), MSB(MIDI_RX_SIZE_12), 0,
-	4+MIDI2_NUM_GROUPS, 0x25, 0x02, MIDI2_NUM_GROUPS,
-	1,
+	// Standard MS Interface Descriptor, alternate setting 1 = UMP, USB MIDI 2.0, 3.1.1
+	9,					// bLength
+	4,					// bDescriptorType
+	MIDI_INTERFACE,				// bInterfaceNumber
+	1,					// bAlternateSetting
+	2,					// bNumEndpoints
+	0x01,					// bInterfaceClass (Audio)
+	0x03,					// bInterfaceSubClass (MIDI Streaming)
+	0x00,					// bInterfaceProtocol
+	0,					// iInterface
+	// MS Interface Header, USB MIDI 2.0, 5.2.2.1, Table 5-2
+	7,					// bLength
+	0x24,					// bDescriptorType = CS_INTERFACE
+	0x01,					// bDescriptorSubtype = MS_HEADER
+	0x00, 0x02,				// bcdMSC = revision 02.00
+	0x07, 0x00,				// wTotalLength = 7, same as bLength
+	// Standard Bulk OUT Endpoint Descriptor, USB MIDI 2.0, 5.3.1
+	7,					// bLength
+	5,					// bDescriptorType = ENDPOINT
+	MIDI2_RX_ENDPOINT,			// bEndpointAddress
+	0x02,					// bmAttributes (bulk)
+	LSB(MIDI_RX_SIZE_12), MSB(MIDI_RX_SIZE_12), // wMaxPacketSize
+	0,					// bInterval
+	// Class-specific Endpoint Descriptor, USB MIDI 2.0, 5.3.2
+	4+MIDI2_NUM_GROUPS,			// bLength
+	0x25,					// bDescriptorType = CS_ENDPOINT
+	0x02,					// bDescriptorSubtype = General 2.0
+	MIDI2_NUM_GROUPS,			// bNumGrpTrmBlock
+	1,					// baAssoGrpTrmBlkID[0]
   #if MIDI2_NUM_GROUPS >= 2
 	2,
   #endif
@@ -2334,18 +2346,54 @@ PROGMEM const uint8_t usb_config_descriptor_12[CONFIG_DESC_SIZE] = {
 	4,
   #endif
   #if MIDI2_NUM_GROUPS >= 5
-	5, 6, 7, 8,
+	5,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 6
+	6,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 7
+	7,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 8
+	8,
   #endif
   #if MIDI2_NUM_GROUPS >= 9
-	9, 10, 11, 12,
+	9,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 10
+	10,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 11
+	11,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 12
+	12,
   #endif
   #if MIDI2_NUM_GROUPS >= 13
-	13, 14, 15, 16,
+	13,
   #endif
-	7, 5, MIDI2_TX_ENDPOINT | 0x80, 0x02,
-	LSB(MIDI_TX_SIZE_12), MSB(MIDI_TX_SIZE_12), 0,
-	4+MIDI2_NUM_GROUPS, 0x25, 0x02, MIDI2_NUM_GROUPS,
-	1,
+  #if MIDI2_NUM_GROUPS >= 14
+	14,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 15
+	15,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 16
+	16,
+  #endif
+	// Standard Bulk IN Endpoint Descriptor, USB MIDI 2.0, 5.3.1
+	7,					// bLength
+	5,					// bDescriptorType = ENDPOINT
+	MIDI2_TX_ENDPOINT | 0x80,		// bEndpointAddress
+	0x02,					// bmAttributes (bulk)
+	LSB(MIDI_TX_SIZE_12), MSB(MIDI_TX_SIZE_12), // wMaxPacketSize
+	0,					// bInterval
+	// Class-specific Endpoint Descriptor, USB MIDI 2.0, 5.3.2
+	4+MIDI2_NUM_GROUPS,			// bLength
+	0x25,					// bDescriptorType = CS_ENDPOINT
+	0x02,					// bDescriptorSubtype = General 2.0
+	MIDI2_NUM_GROUPS,			// bNumGrpTrmBlock
+	1,					// baAssoGrpTrmBlkID[0]
   #if MIDI2_NUM_GROUPS >= 2
 	2,
   #endif
@@ -2356,13 +2404,40 @@ PROGMEM const uint8_t usb_config_descriptor_12[CONFIG_DESC_SIZE] = {
 	4,
   #endif
   #if MIDI2_NUM_GROUPS >= 5
-	5, 6, 7, 8,
+	5,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 6
+	6,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 7
+	7,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 8
+	8,
   #endif
   #if MIDI2_NUM_GROUPS >= 9
-	9, 10, 11, 12,
+	9,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 10
+	10,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 11
+	11,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 12
+	12,
   #endif
   #if MIDI2_NUM_GROUPS >= 13
-	13, 14, 15, 16,
+	13,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 14
+	14,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 15
+	15,
+  #endif
+  #if MIDI2_NUM_GROUPS >= 16
+	16,
   #endif
 #endif // MIDI2_HAS_DESCRIPTORS
 #endif // MIDI_INTERFACE
@@ -3000,26 +3075,21 @@ void usb_init_serialnumber(void)
 
 
 // **************************************************************
-//   Descriptors List
+//   MIDI 2.0 Group Terminal Blocks
 // **************************************************************
 
-// MIDI 2.0 Group Terminal Block descriptor (served via GET_DESCRIPTOR)
-// USB MIDI 2.0 spec, section 5.4.  One 13-byte block per group:
-// bLength, CS_GR_TRM_BLOCK, GR_TRM_BLOCK, bGrpTrmBlkID, bidirectional,
-// first group, 1 group, no string, bMIDIProtocol 0x11 = MIDI 2.0
-// (a host can switch it with a UMP Stream Configuration Request),
-// bandwidth unknown.
 #ifdef MIDI2_HAS_DESCRIPTORS
 #define MIDI2_GTB_ENTRY(id, grp, stridx) \
 	13, 0x26, 0x02, (id), 0x00, (grp), 1, (stridx), 0x11, 0, 0, 0, 0,
 
 PROGMEM const uint8_t midi2_gtb_descriptor[] = {
-	// GTB Header (section 5.4.1)
-	5, 0x26, 0x01,
-	LSB(5 + 13 * MIDI2_NUM_GROUPS),
-	MSB(5 + 13 * MIDI2_NUM_GROUPS),
-	// GTB Entries (section 5.4.2), one per group.  Block 1 carries the
-	// block name string (iBlockItem = 5, usb_string_midi2_gtb_name).
+	// Group Terminal Block Header, USB MIDI 2.0, 5.4.1
+	5,					// bLength
+	0x26,					// bDescriptorType = CS_GR_TRM_BLOCK
+	0x01,					// bDescriptorSubtype = GR_TRM_BLOCK_HEADER
+	LSB(5+13*MIDI2_NUM_GROUPS),		// wTotalLength
+	MSB(5+13*MIDI2_NUM_GROUPS),
+	// Group Terminal Blocks, USB MIDI 2.0, 5.4.2, bMIDIProtocol 0x11 = MIDI 2.0
 	MIDI2_GTB_ENTRY(1, 0, 5)
   #if MIDI2_NUM_GROUPS >= 2
 	MIDI2_GTB_ENTRY(2, 1, 0)
@@ -3068,6 +3138,10 @@ PROGMEM const uint8_t midi2_gtb_descriptor[] = {
   #endif
 };
 #endif // MIDI2_HAS_DESCRIPTORS
+
+// **************************************************************
+//   Descriptors List
+// **************************************************************
 
 // This table provides access to all the descriptor data above.
 

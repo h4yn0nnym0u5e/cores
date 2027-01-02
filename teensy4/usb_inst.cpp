@@ -30,6 +30,7 @@
 
 #include <Arduino.h>
 #include "usb_desc.h"
+#include "usb_midi2.h"
 
 #if F_CPU >= 20000000
 
@@ -53,6 +54,10 @@ usb_serial3_class SerialUSB2;
 
 #ifdef MIDI_INTERFACE
 usb_midi_class usbMIDI;
+#endif
+
+#ifdef MIDI2_HAS_DESCRIPTORS
+usb_midi2_class usbMIDI2;
 #endif
 
 #ifdef KEYBOARD_INTERFACE

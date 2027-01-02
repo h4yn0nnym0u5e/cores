@@ -602,11 +602,7 @@ let me know?  http://forum.pjrc.com/forums/4-Suggestions-amp-Bug-Reports
   #define SEREMU_RX_ENDPOINT    2
   #define SEREMU_RX_SIZE        32
   #define SEREMU_RX_INTERVAL    2
-  // MIDI 2.0 shares the MIDI interface and endpoints with the MIDI 1.0
-  // path; Alternate Setting 0 carries MIDI 1.0 byte stream and
-  // Alternate Setting 1 carries UMP. Group Terminal Block descriptor
-  // (see usb_desc.c) is served via GET_DESCRIPTOR.
-  #define MIDI_INTERFACE        0	// MIDI
+  #define MIDI_INTERFACE        0	// MIDI, alternate 0 = MIDI 1.0, 1 = UMP
   #define MIDI_NUM_CABLES       1
   #define MIDI2_NUM_GROUPS      1
   #define MIDI2_HAS_DESCRIPTORS 1

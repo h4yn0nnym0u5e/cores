@@ -40,6 +40,7 @@
 #include "usb_flightsim.h"
 #include "usb_touch.h"
 #include "usb_midi.h"
+#include "usb_midi2.h"
 #include "usb_audio.h"
 #include "usb_mtp.h"
 #include "core_pins.h" // for delay()
@@ -127,6 +128,7 @@ static uint8_t usb_reboot_timer = 0;
 extern uint8_t usb_descriptor_buffer[]; // defined in usb_desc.c
 extern const uint8_t usb_config_descriptor_480[];
 extern const uint8_t usb_config_descriptor_12[];
+extern const uint8_t midi2_gtb_descriptor[];
 
 void (*usb_timer0_callback)(void) = NULL;
 void (*usb_timer1_callback)(void) = NULL;
@@ -504,6 +506,9 @@ static void endpoint0_setup(uint64_t setupdata)
 		#if defined(MIDI_INTERFACE)
 		usb_midi_configure();
 		#endif
+		#if defined(MIDI2_HAS_DESCRIPTORS)
+		usb_midi2_configure(0); // every interface starts at alternate 0
+		#endif
 		#if defined(AUDIO_INTERFACE)
 		usb_audio_configure();
 		#endif
@@ -571,7 +576,6 @@ static void endpoint0_setup(uint64_t setupdata)
 #ifdef MIDI2_HAS_DESCRIPTORS
 		// MIDI 2.0 Group Terminal Block descriptor
 		if ((setup.wValue >> 8) == 0x26 && setup.wIndex == MIDI_INTERFACE) {
-			extern const uint8_t midi2_gtb_descriptor[];
 			uint32_t datalen = 5 + 13 * MIDI2_NUM_GROUPS;
 			if (datalen > setup.wLength) datalen = setup.wLength;
 			memcpy(usb_descriptor_buffer, midi2_gtb_descriptor, datalen);
@@ -660,14 +664,9 @@ static void endpoint0_setup(uint64_t setupdata)
 	  case 0x0B01: // SET_INTERFACE (alternate setting)
 #if defined(MIDI2_HAS_DESCRIPTORS)
 		if (setup.wIndex == MIDI_INTERFACE) {
-			// Only alt 0 (MIDI 1.0 byte stream) and alt 1 (MIDI 2.0
-			// UMP) are defined; any other value stalls (USB 2.0
-			// spec, section 9.4.10).
-			if (setup.wValue > 1) break;
-			extern uint8_t usb_midi2_alt_setting;
-			extern void usb_midi_flush_output(void);
-			usb_midi2_alt_setting = setup.wValue;
-			usb_midi_flush_output();
+			if (setup.wValue > 1) break; // only 0 (MIDI 1.0) & 1 (UMP) exist
+			usb_midi_reset();
+			usb_midi2_configure(setup.wValue);
 			endpoint0_receive(NULL, 0, 0);
 			return;
 		}
@@ -690,7 +689,6 @@ static void endpoint0_setup(uint64_t setupdata)
 	  case 0x0A81: // GET_INTERFACE (alternate setting)
 #if defined(MIDI2_HAS_DESCRIPTORS)
 		if (setup.wIndex == MIDI_INTERFACE) {
-			extern uint8_t usb_midi2_alt_setting;
 			endpoint0_buffer[0] = usb_midi2_alt_setting;
 			endpoint0_transmit(endpoint0_buffer, 1, 0);
 			return;
